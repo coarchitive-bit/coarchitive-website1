@@ -1,0 +1,39 @@
+name: Supabase keep-alive
+
+# Free-tier Supabase projects auto-pause after ~7 days of no database activity.
+# This workflow runs a tiny read against the content table twice a week so the
+# project never goes idle long enough to pause. (A paused project cannot be
+# un-paused by a ping — restore it once in the Supabase dashboard; after that
+# this keeps it awake.)
+
+on:
+  schedule:
+    # Mondays and Thursdays at 06:00 UTC — max gap ~3–4 days, well under 7.
+    - cron: "0 6 * * 1,4"
+  workflow_dispatch: {} # allow manual runs from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query Supabase to keep the database active
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::SUPABASE_URL / SUPABASE_ANON_KEY secrets are not set."
+            exit 1
+          fi
+          code=$(curl -s -o /tmp/body.txt -w "%{http_code}" --max-time 30 \
+            "${SUPABASE_URL}/rest/v1/site_content?select=key&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "HTTP ${code}"
+          if [ "${code}" -lt 200 ] || [ "${code}" -ge 400 ]; then
+            echo "::error::Keep-alive query failed (HTTP ${code}). If the project was paused, restore it in the Supabase dashboard."
+            cat /tmp/body.txt || true
+            exit 1
+          fi
+          echo "Supabase is awake."
