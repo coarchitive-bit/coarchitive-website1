@@ -39,6 +39,17 @@ export default function AdminBar() {
 
       <span className="coa-sep coa-hide-sm" />
       <a
+        className="coa-link"
+        href="#/admin"
+        onClick={(e) => {
+          e.preventDefault();
+          navigate("admin");
+        }}
+      >
+        Settings
+      </a>
+      <span className="coa-sep coa-hide-sm" />
+      <a
         className="coa-link coa-hide-sm"
         href="#/home"
         onClick={(e) => {

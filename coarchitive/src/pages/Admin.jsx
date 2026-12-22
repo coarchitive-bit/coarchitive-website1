@@ -9,16 +9,16 @@ import { navigate } from "../router.jsx";
 function AdminToggle({ k, label, hint, getValue, setValue }) {
   const on = getValue(k, "0") === "1";
   return (
-    <label className="coa-toggle">
+    <label className="coa-setting-toggle">
       <input
         type="checkbox"
         checked={on}
         onChange={(e) => setValue(k, e.target.checked ? "1" : "0")}
       />
-      <span className="coa-toggle-track" aria-hidden="true">
+      <span className="coa-setting-track" aria-hidden="true">
         <i />
       </span>
-      <span className="coa-toggle-text">
+      <span className="coa-setting-text">
         <strong>{label}</strong>
         {hint && <em>{hint}</em>}
       </span>
