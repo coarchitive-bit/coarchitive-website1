@@ -379,12 +379,27 @@ function Stats() {
 
 /* ----------------------------------------------------------- 07 · people */
 
-function Person({ p, ek }) {
+const initialsOf = (name) =>
+  String(name || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
+function Person({ p, ek, hide }) {
   const [open, setOpen] = useState(false);
   return (
     <Reveal className="h-person">
       <div className="h-portrait">
-        <EImg k={`${ek}.photo`} src={p.photo} alt="" loading="lazy" decoding="async" onError={fallback(p.fallback)} />
+        {hide ? (
+          <span className="h-portrait-mono" role="img" aria-label={p.name}>
+            {initialsOf(p.name)}
+          </span>
+        ) : (
+          <EImg k={`${ek}.photo`} src={p.photo} alt="" loading="lazy" decoding="async" onError={fallback(p.fallback)} />
+        )}
       </div>
       <T as="h3" k={`${ek}.name`} markup={false} className="d4">
         {p.name}
@@ -426,6 +441,10 @@ const fallback = (src) => (e) => {
 };
 
 function People() {
+  const { getValue } = useContent();
+  const hideDirectors = getValue("about.directors.hidePhotos", "0") === "1";
+  const hideTeam = getValue("about.team.hidePhotos", "0") === "1";
+
   return (
     <section className="section h-people" id="people">
       <span className="ghost">People</span>
@@ -433,7 +452,7 @@ function People() {
         <Head ek="home.people" eyebrow="People" lines={["Different expertise,"]} accent="shared purpose." />
         <div className="h-people-grid">
           {DIRECTORS.map((p, i) => (
-            <Person key={p.name} p={p} ek={`home.director.${i}`} />
+            <Person key={p.name} p={p} ek={`home.director.${i}`} hide={hideDirectors} />
           ))}
         </div>
 
@@ -443,7 +462,13 @@ function People() {
         <div className="h-members">
           {TEAM.map((m, i) => (
             <Reveal className="h-member" key={m.name}>
-              <EImg k={`home.member.${i}.photo`} src={m.photo} alt="" loading="lazy" decoding="async" onError={fallback(m.fallback)} />
+              {hideTeam ? (
+                <span className="h-member-mono" role="img" aria-label={m.name}>
+                  {initialsOf(m.name)}
+                </span>
+              ) : (
+                <EImg k={`home.member.${i}.photo`} src={m.photo} alt="" loading="lazy" decoding="async" onError={fallback(m.fallback)} />
+              )}
               <div>
                 <T as="b" k={`home.member.${i}.name`} markup={false}>
                   {m.name}
@@ -496,17 +521,21 @@ function Notes() {
 
 /* ---------------------------------------------------------- 09 · careers */
 
+// Photo tiles are tagged with their people group ("directors" / "team") and a
+// fallback tone. When an admin hides that group's photos (About-page setting),
+// the tile falls back to the solid tone so no face shows but the mosaic stays
+// balanced.
 const MOSAIC = [
-  { img: DIRECTORS[1].photo, fb: DIRECTORS[1].fallback },
+  { img: DIRECTORS[1].photo, fb: DIRECTORS[1].fallback, group: "directors", hideTone: "sand" },
   { tone: "green" },
-  { img: TEAM[1].photo, fb: TEAM[1].fallback },
+  { img: TEAM[1].photo, fb: TEAM[1].fallback, group: "team", hideTone: "green" },
   { tone: "sand" },
   { tone: "blue" },
-  { img: DIRECTORS[0].photo, fb: DIRECTORS[0].fallback },
+  { img: DIRECTORS[0].photo, fb: DIRECTORS[0].fallback, group: "directors", hideTone: "blue" },
   { logo: true },
-  { img: TEAM[0].photo, fb: TEAM[0].fallback },
+  { img: TEAM[0].photo, fb: TEAM[0].fallback, group: "team", hideTone: "sand" },
   { tone: "green-dark" },
-  { img: DIRECTORS[2].photo, fb: DIRECTORS[2].fallback },
+  { img: DIRECTORS[2].photo, fb: DIRECTORS[2].fallback, group: "directors", hideTone: "green-dark" },
   { tone: "sand" },
   { slot: true },
 ];
@@ -515,6 +544,8 @@ function Careers() {
   const [copied, setCopied] = useState(false);
   const { getValue } = useContent();
   const email = getValue("contact.email", CONTACT.email);
+  const hideDirectors = getValue("about.directors.hidePhotos", "0") === "1";
+  const hideTeam = getValue("about.team.hidePhotos", "0") === "1";
   const copy = () => {
     navigator.clipboard?.writeText(email).then(
       () => {
@@ -530,13 +561,20 @@ function Careers() {
       <span className="ghost">Careers</span>
       <div className="wrap h-careers-grid">
         <Reveal className="h-mosaic" variant="scale">
-          {MOSAIC.map((m, i) => (
-            <div key={i} className={`h-tile ${m.tone || ""}`}>
-              {m.img && <img src={m.img} alt="" loading="lazy" onError={fallback(m.fb)} />}
-              {m.logo && <Logo size={40} word={false} />}
-              {m.slot && <span className="mono">This could be you</span>}
-            </div>
-          ))}
+          {MOSAIC.map((m, i) => {
+            const hidden =
+              (m.group === "directors" && hideDirectors) || (m.group === "team" && hideTeam);
+            const tone = hidden ? m.hideTone : m.tone;
+            return (
+              <div key={i} className={`h-tile ${tone || ""}`}>
+                {m.img && !hidden && (
+                  <img src={m.img} alt="" loading="lazy" onError={fallback(m.fb)} />
+                )}
+                {m.logo && <Logo size={40} word={false} />}
+                {m.slot && <span className="mono">This could be you</span>}
+              </div>
+            );
+          })}
         </Reveal>
 
         <div>
