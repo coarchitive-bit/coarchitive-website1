@@ -4,8 +4,31 @@ import React, { useState } from "react";
 import { useContent } from "../content/ContentContext.jsx";
 import { navigate } from "../router.jsx";
 
+// A saved on/off switch backed by the content store (shown to every visitor).
+// The stored value is "1" when the feature is ON.
+function AdminToggle({ k, label, hint, getValue, setValue }) {
+  const on = getValue(k, "0") === "1";
+  return (
+    <label className="coa-toggle">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => setValue(k, e.target.checked ? "1" : "0")}
+      />
+      <span className="coa-toggle-track" aria-hidden="true">
+        <i />
+      </span>
+      <span className="coa-toggle-text">
+        <strong>{label}</strong>
+        {hint && <em>{hint}</em>}
+      </span>
+    </label>
+  );
+}
+
 export default function Admin() {
-  const { ready, authReady, isAdmin, signIn, setEditing } = useContent();
+  const { ready, authReady, isAdmin, signIn, setEditing, getValue, setValue, status } =
+    useContent();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -66,6 +89,39 @@ export default function Admin() {
           >
             Enable Edit mode & open the site
           </button>
+
+          <div className="coa-admin-settings">
+            <h2>Site settings</h2>
+            <p className="coa-admin-note">
+              Hide the portrait photos of the people shown on the About page. Names,
+              roles and profiles stay — a monogram shows in place of each photo. Changes
+              save instantly for every visitor.
+            </p>
+            <AdminToggle
+              k="about.directors.hidePhotos"
+              label="Hide Directors’ photos"
+              hint="Founders / directors section"
+              getValue={getValue}
+              setValue={setValue}
+            />
+            <AdminToggle
+              k="about.team.hidePhotos"
+              label="Hide team members’ photos"
+              hint="Our team section"
+              getValue={getValue}
+              setValue={setValue}
+            />
+            {status?.state === "saved" && (
+              <div className="coa-admin-ok" style={{ margin: "14px 0 0" }}>
+                {status.message || "Saved"}
+              </div>
+            )}
+            {status?.state === "error" && (
+              <div className="coa-admin-err" style={{ margin: "14px 0 0" }}>
+                {status.message || "Could not save"}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );

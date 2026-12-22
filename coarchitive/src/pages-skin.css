@@ -455,6 +455,24 @@
   filter: none;
 }
 
+/* Shown in place of the portrait when an admin hides people photos. */
+.person-mono {
+  aspect-ratio: 4 / 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper-lo);
+  border: 1px solid var(--line);
+}
+.person-mono span {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  letter-spacing: 0.04em;
+  color: var(--green);
+  opacity: 0.8;
+}
+
 .person h3 {
   margin: 18px 0 6px;
   font-family: var(--serif);

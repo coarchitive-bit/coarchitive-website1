@@ -4,22 +4,40 @@ import { Link } from "../router.jsx";
 import { PageHero, SectionHead, Stats, Principles, HoverList, AboutStory } from "../components/UI.jsx";
 import { Reveal } from "../components/Motion.jsx";
 import { T, EBg } from "../content/Editable.jsx";
+import { useContent } from "../content/ContentContext.jsx";
 import { STATS, VALUES, SECTORS, DIRECTORS, TEAM, ABOUT_STORY } from "../data.js";
 
 // People and About are one page: the story first, then who carries it.
 
+const initialsOf = (name) =>
+  String(name || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
 // Portrait stacks the real photo over a placeholder. If public/team/<slug>.jpg
-// is missing the browser just paints the layer beneath it.
-function Person({ ek, name, role, quals, bio, photo, fallback, delay }) {
+// is missing the browser just paints the layer beneath it. When an admin has
+// turned photos off (`hidePhoto`), a monogram shows in place of the portrait so
+// the grid stays aligned and the name/role still read.
+function Person({ ek, name, role, quals, bio, photo, fallback, delay, hidePhoto }) {
   return (
     <Reveal as="article" variant="clip" className="person" delay={delay}>
-      <EBg
-        k={`${ek}.photo`}
-        layers={[photo, fallback]}
-        className="person-img"
-        role="img"
-        aria-label={name}
-      />
+      {hidePhoto ? (
+        <div className="person-mono" role="img" aria-label={name}>
+          <span aria-hidden="true">{initialsOf(name)}</span>
+        </div>
+      ) : (
+        <EBg
+          k={`${ek}.photo`}
+          layers={[photo, fallback]}
+          className="person-img"
+          role="img"
+          aria-label={name}
+        />
+      )}
       <T as="h3" k={`${ek}.name`} markup={false}>
         {name}
       </T>
@@ -51,7 +69,7 @@ function Person({ ek, name, role, quals, bio, photo, fallback, delay }) {
   );
 }
 
-function PeopleGroup({ ek, index, label, blurb, people, children }) {
+function PeopleGroup({ ek, index, label, blurb, people, hidePhotos, children }) {
   return (
     <div className="people-group">
       <Reveal as="header" className="people-group-head">
@@ -65,7 +83,7 @@ function PeopleGroup({ ek, index, label, blurb, people, children }) {
       </Reveal>
       <div className="people-grid three">
         {people.map((p, i) => (
-          <Person key={p.name} ek={`${ek}.${i}`} {...p} delay={i * 110} />
+          <Person key={p.name} ek={`${ek}.${i}`} {...p} delay={i * 110} hidePhoto={hidePhotos} />
         ))}
         {children && (
           <Reveal variant="clip" delay={people.length * 110}>
@@ -86,6 +104,10 @@ const LOGO_MEANING = [
 ];
 
 export default function About() {
+  const { getValue } = useContent();
+  const hideDirectorPhotos = getValue("about.directors.hidePhotos", "0") === "1";
+  const hideTeamPhotos = getValue("about.team.hidePhotos", "0") === "1";
+
   return (
     <>
       <PageHero
@@ -107,6 +129,7 @@ export default function About() {
           label="Directors"
           blurb="Setting the direction of the practice and leading every engagement."
           people={DIRECTORS}
+          hidePhotos={hideDirectorPhotos}
         />
         <PeopleGroup
           ek="about.team"
@@ -114,6 +137,7 @@ export default function About() {
           label="Our team"
           blurb="Expert members who carry the work from first brief to delivery."
           people={TEAM}
+          hidePhotos={hideTeamPhotos}
         >
           <Link to="careers" className="person-join">
             <T as="span" k="about.join.eyebrow" markup={false} className="eyebrow">
