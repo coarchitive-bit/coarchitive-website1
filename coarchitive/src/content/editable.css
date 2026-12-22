@@ -321,13 +321,15 @@
   font-size: 16px;
   color: var(--coa-accent);
 }
-.coa-setting-toggle {
+/* Scoped under .coa-admin-card so these beat the generic
+   `.coa-admin-card label` form-label styling (which is uppercase,
+   letter-spaced and display:block). */
+.coa-admin-card .coa-setting-toggle {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 14px;
+  margin: 14px 0 0;
   cursor: pointer;
-  /* override the uppercase form-label style used elsewhere in the card */
   text-transform: none;
   letter-spacing: normal;
   color: inherit;
